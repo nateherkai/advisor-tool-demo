@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Advisor Strategy — Anthropic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-tertiary: #1a2234;
+    --bg-card: #151d2e;
+    --border: #1e2d45;
+    --border-light: #2a3a55;
+    --text-primary: #e8ecf4;
+    --text-secondary: #8896b0;
+    --text-muted: #556380;
+
+    --haiku-color: #38bdf8;
+    --haiku-bg: rgba(56, 189, 248, 0.08);
+    --haiku-border: rgba(56, 189, 248, 0.2);
+    --haiku-glow: rgba(56, 189, 248, 0.15);
+
+    --opus-color: #f59e0b;
+    --opus-bg: rgba(245, 158, 11, 0.08);
+    --opus-border: rgba(245, 158, 11, 0.25);
+    --opus-glow: rgba(245, 158, 11, 0.15);
+
+    --sonnet-color: #34d399;
+    --sonnet-bg: rgba(52, 211, 153, 0.08);
+    --sonnet-border: rgba(52, 211, 153, 0.2);
+
+    --easy-color: #34d399;
+    --medium-color: #fbbf24;
+    --hard-color: #f87171;
+
+    --savings-color: #a78bfa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+  }
+
+  /* ── Fade-in animation ── */
+  .fade-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .fade-up.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── Section base ── */
+  section {
+    padding: 80px 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .section-title {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+
+  .section-sub {
+    font-size: 16px;
+    color: var(--text-secondary);
+    max-width: 640px;
+    margin-bottom: 48px;
+  }
+
+  /* ── Model chip ── */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+  .chip.haiku { color: var(--haiku-color); background: var(--haiku-bg); border-color: var(--haiku-border); }
+  .chip.sonnet { color: var(--sonnet-color); background: var(--sonnet-bg); border-color: var(--sonnet-border); }
+  .chip.opus { color: var(--opus-color); background: var(--opus-bg); border-color: var(--opus-border); }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.haiku { background: var(--haiku-color); }
+  .dot.sonnet { background: var(--sonnet-color); }
+  .dot.opus { background: var(--opus-color); animation: opusPulse 2s infinite; }
+
+  @keyframes opusPulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--opus-glow); }
+    50% { box-shadow: 0 0 0 4px var(--opus-glow); }
+  }
+
+  /* ══════════════════════════════════════
+     SECTION 1: HERO
+  ══════════════════════════════════════ */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .hero-glow {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 20% 40%, rgba(56, 189, 248, 0.04) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 300px at 80% 60%, rgba(245, 158, 11, 0.04) 0%, transparent 70%);
+  }
+
+  .hero-content { position: relative; z-index: 1; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--opus-color);
+    letter-spacing: 0.08em;
+    margin-bottom: 32px;
+  }
+
+  .hero-title {
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+
+  .hero-title .highlight-haiku { color: var(--haiku-color); }
+  .hero-title .highlight-opus { color: var(--opus-color); }
+
+  .hero-sub {
+    font-size: 18px;
+    color: var(--text-secondary);
+    max-width: 560px;
+    margin-bottom: 48px;
+    line-height: 1.7;
+  }
+
+  .hero-models {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 64px;
+  }
+
+  .model-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 180px;
+  }
+
+  .model-card.haiku { border-color: var(--haiku-border); }
+  .model-card.sonnet { border-color: var(--sonnet-border); }
+  .model-card.opus { border-color: var(--opus-border); }
+
+  .model-card-name {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .model-card-rates {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .model-card-rates span {
+    color: var(--text-secondary);
+  }
+
+  .scroll-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    animation: scrollBounce 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+
+  /* ══════════════════════════════════════
+     SECTION 2: FLOW DIAGRAM
+  ══════════════════════════════════════ */
+  .flow-section { padding-top: 40px; }
+
+  .flow-container {
+    position: relative;
+    padding: 40px 0;
+  }
+
+  /* Top row: linear flow */
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 0;
+  }
+
+  .flow-node {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    text-align: center;
+    flex-shrink: 0;
+    position: relative;
+    min-width: 130px;
+  }
+
+  .flow-node .node-label {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .flow-node .node-cost {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .flow-node.haiku { border-color: var(--haiku-border); background: var(--haiku-bg); }
+  .flow-node.opus { border-color: var(--opus-border); background: var(--opus-bg); }
+  .flow-node.user { border-color: var(--border-light); }
+  .flow-node.response { border-color: var(--sonnet-border); background: var(--sonnet-bg); }
+
+  .flow-arrow {
+    flex: 1;
+    height: 2px;
+    background: var(--border-light);
+    position: relative;
+    min-width: 30px;
+  }
+
+  .flow-arrow::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    width: 0; height: 0;
+    border-left: 8px solid var(--border-light);
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+  }
+
+  /* Diamond decision node */
+  .diamond-wrapper {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  .diamond {
+    width: 70px;
+    height: 70px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    transform: rotate(45deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .diamond-text {
+    transform: rotate(-45deg);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .diamond-label-yes {
+    position: absolute;
+    bottom: -22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--hard-color);
+    font-weight: 600;
+  }
+
+  .diamond-label-no {
+    position: absolute;
+    top: 50%;
+    right: -28px;
+    transform: translateY(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--easy-color);
+    font-weight: 600;
+  }
+
+  /* The full diagram as a grid */
+  .flow-diagram-grid {
+    display: grid;
+    grid-template-columns: auto 40px auto 40px auto 40px auto 40px auto;
+    grid-template-rows: auto 40px auto;
+    align-items: center;
+    justify-items: center;
+    gap: 0;
+    width: fit-content;
+    margin: 0 auto;
+  }
+
+  /* Vertical connector from diamond down to advisor */
+  .v-line-down {
+    width: 2px;
+    height: 40px;
+    background: var(--border-light);
+    position: relative;
+    grid-column: 5;
+    grid-row: 2;
+  }
+
+  .v-line-down::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: -4px;
+    width: 0; height: 0;
+    border-top: 8px solid var(--border-light);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+  }
+
+  /* Advisor row */
+  .advisor-row {
+    grid-column: 3 / 8;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .advisor-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--hard-color);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  /* Simpler flow layout */
+  .flow-simple {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .flow-path {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    position: relative;
+  }
+
+  .flow-path.simple-path { border-color: rgba(52, 211, 153, 0.2); }
+  .flow-path.complex-path { border-color: rgba(245, 158, 11, 0.2); }
+
+  .flow-path-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .flow-path.simple-path .flow-path-label { color: var(--easy-color); }
+  .flow-path.complex-path .flow-path-label { color: var(--opus-color); }
+
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .flow-step {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    flex-shrink: 0;
+  }
+
+  .flow-step .step-name {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .flow-step .step-detail {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .flow-step.haiku { border-color: var(--haiku-border); }
+  .flow-step.opus { border-color: var(--opus-border); }
+  .flow-step.response { border-color: var(--sonnet-border); }
+
+  .flow-connector {
+    width: 28px;
+    height: 2px;
+    background: var(--border-light);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .flow-connector::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    width: 0; height: 0;
+    border-left: 7px solid var(--border-light);
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+  }
+
+  .flow-path-cost {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .flow-path-cost .label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .flow-path-cost .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .flow-path.simple-path .flow-path-cost .value { color: var(--easy-color); }
+  .flow-path.complex-path .flow-path-cost .value { color: var(--opus-color); }
+
+  /* ══════════════════════════════════════
+     SECTION 3: CALCULATOR
+  ══════════════════════════════════════ */
+  .calculator-section { padding-top: 40px; }
+
+  .calculator-layout {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  @media (max-width: 800px) {
+    .calculator-layout { grid-template-columns: 1fr; }
+  }
+
+  .controls-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+
+  .control-group {
+    margin-bottom: 28px;
+  }
+
+  .control-group:last-child { margin-bottom: 0; }
+
+  .control-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .control-label .value-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg-tertiary);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .control-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* Volume slider */
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"].vol-slider { background: var(--border-light); }
+  input[type="range"].easy-slider { background: rgba(52, 211, 153, 0.3); }
+  input[type="range"].hard-slider { background: rgba(248, 113, 113, 0.3); }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid var(--bg-primary);
+  }
+
+  input[type="range"].vol-slider::-webkit-slider-thumb { background: var(--text-secondary); }
+  input[type="range"].easy-slider::-webkit-slider-thumb { background: var(--easy-color); }
+  input[type="range"].hard-slider::-webkit-slider-thumb { background: var(--hard-color); }
+
+  /* Workload mix bars */
+  .mix-display {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 8px 0 12px;
+  }
+
+  .mix-easy { background: var(--easy-color); transition: flex 0.3s ease; }
+  .mix-medium { background: var(--medium-color); transition: flex 0.3s ease; }
+  .mix-hard { background: var(--hard-color); transition: flex 0.3s ease; }
+
+  .mix-labels {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .mix-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .mix-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .mix-dot.easy { background: var(--easy-color); }
+  .mix-dot.medium { background: var(--medium-color); }
+  .mix-dot.hard { background: var(--hard-color); }
+
+  .mix-label .pct { color: var(--text-primary); font-weight: 600; }
+  .mix-label .name { color: var(--text-muted); }
+
+  .slider-row { display: flex; flex-direction: column; gap: 8px; }
+
+  .slider-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slider-item label {
+    font-size: 12px;
+    color: var(--text-muted);
+    width: 50px;
+    flex-shrink: 0;
+  }
+
+  .slider-item label.easy { color: var(--easy-color); }
+  .slider-item label.hard { color: var(--hard-color); }
+
+  /* Token preset buttons */
+  .preset-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .preset-btn {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .preset-btn:hover { border-color: var(--border-light); color: var(--text-primary); }
+  .preset-btn.active { border-color: var(--haiku-border); background: var(--haiku-bg); color: var(--haiku-color); }
+
+  .preset-btn .preset-detail {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    margin-top: 2px;
+    opacity: 0.7;
+  }
+
+  /* Results panel */
+  .results-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+
+  .results-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 24px;
+  }
+
+  .bar-item {
+    margin-bottom: 20px;
+  }
+
+  .bar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .bar-mode-name {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bar-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bar-cost {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .bar-savings {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+
+  .bar-savings.positive {
+    color: var(--easy-color);
+    background: rgba(52, 211, 153, 0.1);
+  }
+
+  .bar-savings.negative {
+    color: var(--hard-color);
+    background: rgba(248, 113, 113, 0.1);
+  }
+
+  .bar-track {
+    height: 10px;
+    background: var(--bg-secondary);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    min-width: 4px;
+  }
+
+  .bar-fill.sonnet-solo { background: linear-gradient(90deg, var(--sonnet-color), rgba(52,211,153,0.6)); }
+  .bar-fill.haiku-opus { background: linear-gradient(90deg, var(--haiku-color), rgba(245,158,11,0.7)); }
+  .bar-fill.sonnet-opus { background: linear-gradient(90deg, var(--sonnet-color), rgba(245,158,11,0.7)); }
+  .bar-fill.opus-solo { background: linear-gradient(90deg, var(--opus-color), rgba(245,158,11,0.4)); }
+
+  .savings-spotlight {
+    margin-top: 28px;
+    padding: 20px;
+    background: rgba(167, 139, 250, 0.06);
+    border: 1px solid rgba(167, 139, 250, 0.2);
+    border-radius: 12px;
+  }
+
+  .savings-spotlight-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .savings-spotlight-number {
+    font-size: 36px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--savings-color);
+    margin-bottom: 4px;
+  }
+
+  .savings-spotlight-detail {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* ══════════════════════════════════════
+     SECTION 4: BREAKDOWN TABLE
+  ══════════════════════════════════════ */
+  .breakdown-section { padding-top: 40px; }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: 180px repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 700px) {
+    .breakdown-grid { grid-template-columns: 120px repeat(3, 1fr); }
+  }
+
+  .breakdown-header {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .breakdown-header.col-label { background: transparent; }
+  .breakdown-header.easy { background: rgba(52, 211, 153, 0.08); color: var(--easy-color); border: 1px solid rgba(52,211,153,0.15); }
+  .breakdown-header.medium { background: rgba(251, 191, 36, 0.08); color: var(--medium-color); border: 1px solid rgba(251,191,36,0.15); }
+  .breakdown-header.hard { background: rgba(248, 113, 113, 0.08); color: var(--hard-color); border: 1px solid rgba(248,113,113,0.15); }
+
+  .breakdown-row-label {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .breakdown-cell {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .breakdown-cell .cell-chips {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+
+  .breakdown-cell .cell-cost {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .breakdown-cell.highlight-savings {
+    background: rgba(56, 189, 248, 0.05);
+    border-color: rgba(56, 189, 248, 0.15);
+  }
+
+  .breakdown-pct-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 12px;
+  }
+
+  /* ══════════════════════════════════════
+     SECTION 5: TAKEAWAYS
+  ══════════════════════════════════════ */
+  .takeaways-section { padding-top: 40px; padding-bottom: 100px; }
+
+  .takeaways-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+
+  @media (max-width: 700px) {
+    .takeaways-grid { grid-template-columns: 1fr; }
+  }
+
+  .takeaway-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+  }
+
+  .takeaway-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+
+  .takeaway-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .takeaway-body {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .demo-cta {
+    text-align: center;
+    padding: 40px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .demo-cta h3 {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .demo-cta p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+  }
+
+  .demo-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--haiku-bg);
+    border: 1px solid var(--haiku-border);
+    border-radius: 10px;
+    color: var(--haiku-color);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+
+  .demo-link:hover {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--haiku-color);
+  }
+
+  /* ── Divider ── */
+  .section-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ── Responsive fixes ── */
+  @media (max-width: 600px) {
+    .hero-models { flex-direction: column; }
+    .flow-steps { flex-direction: column; align-items: flex-start; }
+    .flow-connector { width: 2px; height: 20px; }
+    .flow-connector::after {
+      right: -4px; bottom: -1px; top: auto;
+      border-left: 5px solid transparent; border-right: 5px solid transparent;
+      border-top: 7px solid var(--border-light);
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero-glow"></div>
+
+<!-- ══ SECTION 1: HERO ══ -->
+<div class="hero">
+  <div class="hero-content fade-up visible">
+    <div class="hero-badge">
+      <span class="dot opus"></span>
+      Anthropic Beta · advisor-tool-2026-03-01
+    </div>
+
+    <h1 class="hero-title">
+      The<br>
+      <span class="highlight-haiku">Advisor</span>
+      <span class="highlight-opus"> Strategy</span>
+    </h1>
+
+    <p class="hero-sub">
+      Let a cheap model handle the easy work. Call in the expert only when it matters.
+      Same quality on hard problems — a fraction of the cost overall.
+    </p>
+
+    <div class="hero-models">
+      <div class="model-card haiku">
+        <div class="model-card-name"><span class="dot haiku"></span>Haiku 4.5</div>
+        <div class="model-card-rates">
+          <span>$0.80</span> in / <span>$4.00</span> out per M tokens
+        </div>
+      </div>
+      <div class="model-card sonnet">
+        <div class="model-card-name"><span class="dot sonnet"></span>Sonnet 4.6</div>
+        <div class="model-card-rates">
+          <span>$3.00</span> in / <span>$15.00</span> out per M tokens
+        </div>
+      </div>
+      <div class="model-card opus">
+        <div class="model-card-name"><span class="dot opus"></span>Opus 4.6</div>
+        <div class="model-card-rates">
+          <span>$15.00</span> in / <span>$75.00</span> out per M tokens
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-hint">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M8 3v10M4 9l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Scroll to explore
+    </div>
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- ══ SECTION 2: HOW IT WORKS ══ -->
+<section class="flow-section">
+  <div class="fade-up">
+    <div class="section-label">How It Works</div>
+    <h2 class="section-title">Smart escalation, not brute force</h2>
+    <p class="section-sub">The executor model decides when it needs help. Most queries never trigger the advisor.</p>
+  </div>
+
+  <div class="flow-simple fade-up">
+
+    <div class="flow-path simple-path">
+      <div class="flow-path-label">Simple query — no advisor needed</div>
+      <div class="flow-steps">
+        <div class="flow-step user">
+          <div class="step-name">User query</div>
+          <div class="step-detail">e.g. "How do I reset my password?"</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step haiku">
+          <div class="step-name"><span class="dot haiku"></span>Haiku executes</div>
+          <div class="step-detail">searches KB, answers</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step response">
+          <div class="step-name"><span class="dot sonnet"></span>Response</div>
+          <div class="step-detail">fast, cheap</div>
+        </div>
+      </div>
+      <div class="flow-path-cost">
+        <span class="label">Estimated cost (Medium token preset)</span>
+        <span class="value" id="simple-cost">$0.0028</span>
+      </div>
+    </div>
+
+    <div class="flow-path complex-path">
+      <div class="flow-path-label">Complex query — advisor called</div>
+      <div class="flow-steps">
+        <div class="flow-step user">
+          <div class="step-name">User query</div>
+          <div class="step-detail">e.g. "Evaluate for enterprise, need SOC2"</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step haiku">
+          <div class="step-name"><span class="dot haiku"></span>Haiku starts</div>
+          <div class="step-detail">detects complexity</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step opus" style="border-color: var(--opus-border); background: var(--opus-bg);">
+          <div class="step-name"><span class="dot opus"></span>Opus advises</div>
+          <div class="step-detail">~500 token burst</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step haiku">
+          <div class="step-name"><span class="dot haiku"></span>Haiku responds</div>
+          <div class="step-detail">informed by advice</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step response">
+          <div class="step-name"><span class="dot sonnet"></span>Response</div>
+          <div class="step-detail">expert quality</div>
+        </div>
+      </div>
+      <div class="flow-path-cost">
+        <span class="label">Estimated cost (Medium token preset)</span>
+        <span class="value" id="complex-cost">$0.0493</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="fade-up" style="margin-top:24px; padding:20px 24px; background: var(--bg-card); border:1px solid var(--border); border-radius:12px;">
+    <div style="font-size:13px; color: var(--text-secondary); line-height:1.7;">
+      <strong style="color: var(--text-primary);">Key insight:</strong>
+      The advisor tool is declared as a special tool in the API request — the executor model calls it like any other tool, autonomously deciding when complexity warrants escalation.
+      The advisor sees the full conversation context and returns targeted guidance (~400–700 tokens).
+      You only pay for the Opus tokens on queries that actually need it.
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══ SECTION 3: CALCULATOR ══ -->
+<section class="calculator-section">
+  <div class="fade-up">
+    <div class="section-label">Cost Calculator</div>
+    <h2 class="section-title">See the savings for your workload</h2>
+    <p class="section-sub">Adjust your query volume, complexity mix, and token usage to see real cost differences.</p>
+  </div>
+
+  <div class="calculator-layout fade-up">
+
+    <!-- Controls -->
+    <div class="controls-card">
+
+      <div class="control-group">
+        <div class="control-label">
+          Monthly queries
+          <span class="value-badge" id="vol-display">10,000</span>
+        </div>
+        <input type="range" class="vol-slider" id="vol-slider" min="1000" max="500000" step="1000" value="10000">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">Workload mix</div>
+        <div class="control-hint">Drag Easy and Hard — Medium fills the rest</div>
+
+        <div class="mix-labels">
+          <div class="mix-label">
+            <div class="mix-dot easy"></div>
+            <span class="pct" id="easy-pct">70%</span>
+            <span class="name">easy</span>
+          </div>
+          <div class="mix-label">
+            <div class="mix-dot medium"></div>
+            <span class="pct" id="medium-pct">20%</span>
+            <span class="name">medium</span>
+          </div>
+          <div class="mix-label">
+            <div class="mix-dot hard"></div>
+            <span class="pct" id="hard-pct">10%</span>
+            <span class="name">hard</span>
+          </div>
+        </div>
+
+        <div class="mix-display">
+          <div class="mix-easy" id="mix-easy" style="flex: 70"></div>
+          <div class="mix-medium" id="mix-medium" style="flex: 20"></div>
+          <div class="mix-hard" id="mix-hard" style="flex: 10"></div>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-item">
+            <label class="easy">Easy</label>
+            <input type="range" class="easy-slider" id="easy-slider" min="0" max="100" step="5" value="70" style="flex:1">
+          </div>
+          <div class="slider-item">
+            <label class="hard">Hard</label>
+            <input type="range" class="hard-slider" id="hard-slider" min="0" max="100" step="5" value="10" style="flex:1">
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">Token usage per query</div>
+        <div class="preset-row">
+          <button class="preset-btn" data-preset="light" onclick="setPreset('light')">
+            Light
+            <span class="preset-detail">800 in / 200 out</span>
+          </button>
+          <button class="preset-btn active" data-preset="medium" onclick="setPreset('medium')">
+            Medium
+            <span class="preset-detail">1500 in / 400 out</span>
+          </button>
+          <button class="preset-btn" data-preset="heavy" onclick="setPreset('heavy')">
+            Heavy
+            <span class="preset-detail">2500 in / 800 out</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Results -->
+    <div class="results-card">
+      <div class="results-title">Monthly Cost by Mode</div>
+
+      <div class="bar-item">
+        <div class="bar-header">
+          <div class="bar-mode-name">
+            <span class="chip sonnet"><span class="dot sonnet"></span>Sonnet Solo</span>
+          </div>
+          <div class="bar-meta">
+            <span class="bar-cost sonnet-color" id="cost-sonnet-solo" style="color: var(--sonnet-color)">$105.00</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill sonnet-solo" id="bar-sonnet-solo" style="width: 20%"></div>
+        </div>
+        <div style="font-size:11px; color: var(--text-muted); margin-top: 4px;" id="label-sonnet-solo">baseline</div>
+      </div>
+
+      <div class="bar-item">
+        <div class="bar-header">
+          <div class="bar-mode-name">
+            <span class="chip haiku"><span class="dot haiku"></span>Haiku</span>
+            <span style="color: var(--text-muted); font-size:12px;">+</span>
+            <span class="chip opus"><span class="dot opus"></span>Opus Advisor</span>
+          </div>
+          <div class="bar-meta">
+            <span class="bar-savings positive" id="savings-haiku-opus">−??%</span>
+            <span class="bar-cost" id="cost-haiku-opus" style="color: var(--haiku-color)">$??</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill haiku-opus" id="bar-haiku-opus" style="width: 5%"></div>
+        </div>
+        <div style="font-size:11px; color: var(--text-muted); margin-top: 4px;" id="label-haiku-opus"></div>
+      </div>
+
+      <div class="bar-item">
+        <div class="bar-header">
+          <div class="bar-mode-name">
+            <span class="chip sonnet"><span class="dot sonnet"></span>Sonnet</span>
+            <span style="color: var(--text-muted); font-size:12px;">+</span>
+            <span class="chip opus"><span class="dot opus"></span>Opus Advisor</span>
+          </div>
+          <div class="bar-meta">
+            <span class="bar-savings" id="savings-sonnet-opus">−??%</span>
+            <span class="bar-cost" id="cost-sonnet-opus" style="color: var(--sonnet-color)">$??</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill sonnet-opus" id="bar-sonnet-opus" style="width: 20%"></div>
+        </div>
+        <div style="font-size:11px; color: var(--text-muted); margin-top: 4px;" id="label-sonnet-opus"></div>
+      </div>
+
+      <div class="bar-item">
+        <div class="bar-header">
+          <div class="bar-mode-name">
+            <span class="chip opus"><span class="dot opus"></span>Opus Solo</span>
+          </div>
+          <div class="bar-meta">
+            <span class="bar-savings negative" id="savings-opus-solo">+??%</span>
+            <span class="bar-cost" id="cost-opus-solo" style="color: var(--opus-color)">$??</span>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill opus-solo" id="bar-opus-solo" style="width: 100%"></div>
+        </div>
+        <div style="font-size:11px; color: var(--text-muted); margin-top: 4px;">most expensive</div>
+      </div>
+
+      <div class="savings-spotlight">
+        <div class="savings-spotlight-label">Haiku + Opus vs Sonnet Solo</div>
+        <div class="savings-spotlight-number" id="spotlight-pct">—</div>
+        <div class="savings-spotlight-detail" id="spotlight-detail">calculating…</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══ SECTION 4: BREAKDOWN TABLE ══ -->
+<section class="breakdown-section">
+  <div class="fade-up">
+    <div class="section-label">Query Breakdown</div>
+    <h2 class="section-title">Which model handles what</h2>
+    <p class="section-sub">Cost per query for each mode × query type. Haiku + Opus is cheap where it matters most.</p>
+  </div>
+
+  <div class="breakdown-grid fade-up">
+    <!-- Header row -->
+    <div class="breakdown-header col-label"></div>
+    <div class="breakdown-header easy">Easy <span style="opacity:0.6; font-weight:400" id="bk-easy-pct">(70%)</span></div>
+    <div class="breakdown-header medium">Medium <span style="opacity:0.6; font-weight:400" id="bk-medium-pct">(20%)</span></div>
+    <div class="breakdown-header hard">Hard <span style="opacity:0.6; font-weight:400" id="bk-hard-pct">(10%)</span></div>
+
+    <!-- Sonnet Solo row -->
+    <div class="breakdown-row-label"><span class="chip sonnet" style="font-size:11px"><span class="dot sonnet"></span>Sonnet Solo</span></div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip sonnet" style="font-size:10px"><span class="dot sonnet"></span>Sonnet</span></div>
+      <div class="cell-cost" id="bk-ss-easy">$0.0105</div>
+    </div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip sonnet" style="font-size:10px"><span class="dot sonnet"></span>Sonnet</span></div>
+      <div class="cell-cost" id="bk-ss-medium">$0.0105</div>
+    </div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip sonnet" style="font-size:10px"><span class="dot sonnet"></span>Sonnet</span></div>
+      <div class="cell-cost" id="bk-ss-hard">$0.0105</div>
+    </div>
+
+    <!-- Haiku + Opus row -->
+    <div class="breakdown-row-label"><span class="chip haiku" style="font-size:11px"><span class="dot haiku"></span>Haiku + Opus</span></div>
+    <div class="breakdown-cell highlight-savings">
+      <div class="cell-chips"><span class="chip haiku" style="font-size:10px"><span class="dot haiku"></span>Haiku only</span></div>
+      <div class="cell-cost" id="bk-ho-easy">$0.0028</div>
+    </div>
+    <div class="breakdown-cell highlight-savings">
+      <div class="cell-chips">
+        <span class="chip haiku" style="font-size:10px"><span class="dot haiku"></span>Haiku</span>
+        <span style="font-size:10px; color:var(--text-muted)">+50%</span>
+        <span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span>
+      </div>
+      <div class="cell-cost" id="bk-ho-medium">$0.0261</div>
+    </div>
+    <div class="breakdown-cell highlight-savings">
+      <div class="cell-chips">
+        <span class="chip haiku" style="font-size:10px"><span class="dot haiku"></span>Haiku</span>
+        <span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span>
+      </div>
+      <div class="cell-cost" id="bk-ho-hard">$0.0493</div>
+    </div>
+
+    <!-- Sonnet + Opus row -->
+    <div class="breakdown-row-label"><span class="chip sonnet" style="font-size:11px"><span class="dot sonnet"></span>Sonnet + Opus</span></div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip sonnet" style="font-size:10px"><span class="dot sonnet"></span>Sonnet only</span></div>
+      <div class="cell-cost" id="bk-so-easy">$0.0105</div>
+    </div>
+    <div class="breakdown-cell">
+      <div class="cell-chips">
+        <span class="chip sonnet" style="font-size:10px"><span class="dot sonnet"></span>Sonnet</span>
+        <span style="font-size:10px; color:var(--text-muted)">+50%</span>
+        <span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span>
+      </div>
+      <div class="cell-cost" id="bk-so-medium">$0.0338</div>
+    </div>
+    <div class="breakdown-cell">
+      <div class="cell-chips">
+        <span class="chip sonnet" style="font-size:10px"><span class="dot sonnet"></span>Sonnet</span>
+        <span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span>
+      </div>
+      <div class="cell-cost" id="bk-so-hard">$0.057</div>
+    </div>
+
+    <!-- Opus Solo row -->
+    <div class="breakdown-row-label"><span class="chip opus" style="font-size:11px"><span class="dot opus"></span>Opus Solo</span></div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span></div>
+      <div class="cell-cost" id="bk-os-easy">$0.0525</div>
+    </div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span></div>
+      <div class="cell-cost" id="bk-os-medium">$0.0525</div>
+    </div>
+    <div class="breakdown-cell">
+      <div class="cell-chips"><span class="chip opus" style="font-size:10px"><span class="dot opus"></span>Opus</span></div>
+      <div class="cell-cost" id="bk-os-hard">$0.0525</div>
+    </div>
+  </div>
+
+  <div class="fade-up" style="margin-top:20px; font-size:12px; color: var(--text-muted); text-align:center;">
+    Costs update with calculator settings above · Advisor overhead: ~600 input + ~500 output tokens at advisor model rates
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══ SECTION 5: TAKEAWAYS ══ -->
+<section class="takeaways-section">
+  <div class="fade-up">
+    <div class="section-label">Key Takeaways</div>
+    <h2 class="section-title">Why the advisor strategy wins</h2>
+  </div>
+
+  <div class="takeaways-grid fade-up">
+    <div class="takeaway-card">
+      <div class="takeaway-number" style="color: var(--easy-color)" id="takeaway-easy-pct">70%</div>
+      <div class="takeaway-title">of queries never need the advisor</div>
+      <div class="takeaway-body">
+        The executor handles simple queries alone at cheap model rates. No advisor tokens spent, no latency added.
+      </div>
+    </div>
+    <div class="takeaway-card">
+      <div class="takeaway-number" style="color: var(--opus-color)">~500</div>
+      <div class="takeaway-title">token burst when Opus is called</div>
+      <div class="takeaway-body">
+        The advisor returns targeted guidance, not a full response. You pay for Opus precision without burning Opus tokens on every word.
+      </div>
+    </div>
+    <div class="takeaway-card">
+      <div class="takeaway-number" style="color: var(--savings-color)" id="takeaway-savings">—</div>
+      <div class="takeaway-title">cheaper than Sonnet Solo</div>
+      <div class="takeaway-body">
+        With the default workload mix, Haiku + Opus Advisor costs significantly less per month than running Sonnet on everything — with <em>better</em> quality on hard queries.
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-cta fade-up">
+    <h3>See it live</h3>
+    <p>The interactive demo runs a real TechFlow customer support agent with live API calls and a real-time cost dashboard.</p>
+    <a href="/" class="demo-link">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Launch Interactive Demo
+    </a>
+  </div>
+</section>
+
+<script>
+// ── Cost rates (per million tokens) ──
+const RATES = {
+  haiku:  { input: 0.80,  output: 4.00  },
+  sonnet: { input: 3.00,  output: 15.00 },
+  opus:   { input: 15.00, output: 75.00 },
+};
+
+// ── Token presets ──
+const PRESETS = {
+  light:  { input: 800,  output: 200 },
+  medium: { input: 1500, output: 400 },
+  heavy:  { input: 2500, output: 800 },
+};
+
+// ── Advisor overhead per call ──
+const ADVISOR_IN  = 600;  // tokens
+const ADVISOR_OUT = 500;  // tokens
+
+// ── State ──
+let state = {
+  volume:  10000,
+  easy:    70,
+  hard:    10,
+  preset:  'medium',
+};
+
+function get_medium() { return Math.max(0, 100 - state.easy - state.hard); }
+
+// ── Per-query cost for a single model ──
+function queryCost(model, tIn, tOut) {
+  return (tIn * RATES[model].input + tOut * RATES[model].output) / 1_000_000;
+}
+
+// ── Advisor overhead cost ──
+function advisorCost(model) {
+  return queryCost(model, ADVISOR_IN, ADVISOR_OUT);
+}
+
+// ── Compute monthly costs ──
+function compute() {
+  const preset = PRESETS[state.preset];
+  const tIn = preset.input, tOut = preset.output;
+  const vol = state.volume;
+  const easyFrac   = state.easy / 100;
+  const medFrac    = get_medium() / 100;
+  const hardFrac   = state.hard / 100;
+
+  // Per-query base costs
+  const haiku_q  = queryCost('haiku',  tIn, tOut);
+  const sonnet_q = queryCost('sonnet', tIn, tOut);
+  const opus_q   = queryCost('opus',   tIn, tOut);
+
+  // Advisor overhead costs
+  const opus_adv    = advisorCost('opus');
+
+  // Monthly totals
+  const sonnetSolo = vol * (easyFrac * sonnet_q + medFrac * sonnet_q + hardFrac * sonnet_q);
+  const opusSolo   = vol * (easyFrac * opus_q   + medFrac * opus_q   + hardFrac * opus_q);
+
+  // Haiku + Opus Advisor
+  const haikuOpus = vol * (
+    easyFrac * haiku_q +
+    medFrac  * (haiku_q + 0.5 * opus_adv) +
+    hardFrac * (haiku_q + 1.0 * opus_adv)
+  );
+
+  // Sonnet + Opus Advisor
+  const sonnetOpus = vol * (
+    easyFrac * sonnet_q +
+    medFrac  * (sonnet_q + 0.5 * opus_adv) +
+    hardFrac * (sonnet_q + 1.0 * opus_adv)
+  );
+
+  return { sonnetSolo, haikuOpus, sonnetOpus, opusSolo, haiku_q, sonnet_q, opus_q, opus_adv };
+}
+
+// ── Format ──
+function fmt$(n) {
+  if (n >= 1000) return '$' + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (n >= 1)    return '$' + n.toFixed(2);
+  return '$' + n.toFixed(4);
+}
+
+function fmtPct(savings_pct) {
+  const sign = savings_pct >= 0 ? '−' : '+';
+  return sign + Math.abs(savings_pct).toFixed(1) + '%';
+}
+
+// ── Update UI ──
+function updateAll() {
+  const c = compute();
+  const preset = PRESETS[state.preset];
+  const tIn = preset.input, tOut = preset.output;
+
+  // Volume display
+  document.getElementById('vol-display').textContent = state.volume.toLocaleString();
+
+  // Mix display
+  const med = get_medium();
+  document.getElementById('easy-pct').textContent   = state.easy + '%';
+  document.getElementById('medium-pct').textContent = med + '%';
+  document.getElementById('hard-pct').textContent   = state.hard + '%';
+  document.getElementById('mix-easy').style.flex    = state.easy;
+  document.getElementById('mix-medium').style.flex  = med;
+  document.getElementById('mix-hard').style.flex    = state.hard;
+
+  // Bar chart
+  const maxCost = c.opusSolo;
+  function setPct(id, cost) {
+    const el = document.getElementById(id);
+    el.style.width = Math.max(1, (cost / maxCost) * 100).toFixed(1) + '%';
+  }
+
+  setPct('bar-sonnet-solo',  c.sonnetSolo);
+  setPct('bar-haiku-opus',   c.haikuOpus);
+  setPct('bar-sonnet-opus',  c.sonnetOpus);
+  setPct('bar-opus-solo',    c.opusSolo);
+
+  document.getElementById('cost-sonnet-solo').textContent = fmt$(c.sonnetSolo);
+  document.getElementById('cost-haiku-opus').textContent  = fmt$(c.haikuOpus);
+  document.getElementById('cost-sonnet-opus').textContent = fmt$(c.sonnetOpus);
+  document.getElementById('cost-opus-solo').textContent   = fmt$(c.opusSolo);
+
+  // Savings vs Sonnet Solo
+  const hoPct = (1 - c.haikuOpus  / c.sonnetSolo) * 100;
+  const soPct = (1 - c.sonnetOpus / c.sonnetSolo) * 100;
+  const opPct = (c.opusSolo / c.sonnetSolo - 1) * 100;
+
+  const hoSavEl = document.getElementById('savings-haiku-opus');
+  hoSavEl.textContent = fmtPct(hoPct);
+  hoSavEl.className = 'bar-savings ' + (hoPct > 0 ? 'positive' : 'negative');
+
+  const soSavEl = document.getElementById('savings-sonnet-opus');
+  soSavEl.textContent = fmtPct(soPct);
+  soSavEl.className = 'bar-savings ' + (soPct > 0 ? 'positive' : 'negative');
+
+  document.getElementById('savings-opus-solo').textContent = '+' + opPct.toFixed(1) + '%';
+
+  // Labels
+  document.getElementById('label-sonnet-solo').textContent = 'baseline';
+  document.getElementById('label-haiku-opus').textContent  = fmt$(c.sonnetSolo - c.haikuOpus) + ' saved vs Sonnet Solo';
+  document.getElementById('label-sonnet-opus').textContent = fmt$(c.sonnetSolo - c.sonnetOpus) + (c.sonnetOpus < c.sonnetSolo ? ' saved' : ' more') + ' vs Sonnet Solo';
+
+  // Spotlight
+  const spotPct = hoPct;
+  document.getElementById('spotlight-pct').textContent = spotPct.toFixed(1) + '% cheaper';
+  const annualSavings = (c.sonnetSolo - c.haikuOpus) * 12;
+  document.getElementById('spotlight-detail').textContent =
+    fmt$(c.sonnetSolo - c.haikuOpus) + ' saved/month · ' + fmt$(annualSavings) + ' saved/year';
+
+  // Takeaway
+  document.getElementById('takeaway-easy-pct').textContent = state.easy + '%';
+  document.getElementById('takeaway-savings').textContent  = spotPct.toFixed(1) + '%';
+
+  // Flow path costs (use medium preset for illustration)
+  const medPreset = PRESETS['medium'];
+  const simpleCost = queryCost('haiku', medPreset.input, medPreset.output);
+  const complexCost = queryCost('haiku', medPreset.input, medPreset.output) + advisorCost('opus');
+  document.getElementById('simple-cost').textContent  = '$' + simpleCost.toFixed(4) + ' per query';
+  document.getElementById('complex-cost').textContent = '$' + complexCost.toFixed(4) + ' per query';
+
+  // Breakdown table
+  const bkTIn = tIn, bkTOut = tOut;
+  const bk_haiku_q  = queryCost('haiku',  bkTIn, bkTOut);
+  const bk_sonnet_q = queryCost('sonnet', bkTIn, bkTOut);
+  const bk_opus_q   = queryCost('opus',   bkTIn, bkTOut);
+  const bk_opus_adv = advisorCost('opus');
+
+  // Breakdown table headers
+  document.getElementById('bk-easy-pct').textContent   = '(' + state.easy + '%)';
+  document.getElementById('bk-medium-pct').textContent = '(' + get_medium() + '%)';
+  document.getElementById('bk-hard-pct').textContent   = '(' + state.hard + '%)';
+
+  // SS
+  document.getElementById('bk-ss-easy').textContent   = '$' + bk_sonnet_q.toFixed(4);
+  document.getElementById('bk-ss-medium').textContent = '$' + bk_sonnet_q.toFixed(4);
+  document.getElementById('bk-ss-hard').textContent   = '$' + bk_sonnet_q.toFixed(4);
+
+  // HO
+  document.getElementById('bk-ho-easy').textContent   = '$' + bk_haiku_q.toFixed(4);
+  document.getElementById('bk-ho-medium').textContent = '$' + (bk_haiku_q + 0.5 * bk_opus_adv).toFixed(4);
+  document.getElementById('bk-ho-hard').textContent   = '$' + (bk_haiku_q + bk_opus_adv).toFixed(4);
+
+  // SO
+  document.getElementById('bk-so-easy').textContent   = '$' + bk_sonnet_q.toFixed(4);
+  document.getElementById('bk-so-medium').textContent = '$' + (bk_sonnet_q + 0.5 * bk_opus_adv).toFixed(4);
+  document.getElementById('bk-so-hard').textContent   = '$' + (bk_sonnet_q + bk_opus_adv).toFixed(4);
+
+  // OS
+  document.getElementById('bk-os-easy').textContent   = '$' + bk_opus_q.toFixed(4);
+  document.getElementById('bk-os-medium').textContent = '$' + bk_opus_q.toFixed(4);
+  document.getElementById('bk-os-hard').textContent   = '$' + bk_opus_q.toFixed(4);
+}
+
+// ── Slider event handlers ──
+document.getElementById('vol-slider').addEventListener('input', function() {
+  state.volume = parseInt(this.value);
+  updateAll();
+});
+
+document.getElementById('easy-slider').addEventListener('input', function() {
+  const newEasy = parseInt(this.value);
+  const maxEasy = 100 - state.hard;
+  state.easy = Math.min(newEasy, maxEasy);
+  this.value = state.easy;
+  updateAll();
+});
+
+document.getElementById('hard-slider').addEventListener('input', function() {
+  const newHard = parseInt(this.value);
+  const maxHard = 100 - state.easy;
+  state.hard = Math.min(newHard, maxHard);
+  this.value = state.hard;
+  updateAll();
+});
+
+// ── Preset buttons ──
+function setPreset(name) {
+  state.preset = name;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.preset === name);
+  });
+  updateAll();
+}
+
+// ── Scroll animations ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      // Stagger children if multiple fade-up elements
+      const fadeEls = entry.target.querySelectorAll ? [] : [];
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+
+// ── Init ──
+updateAll();
+</script>
+</body>
+</html>

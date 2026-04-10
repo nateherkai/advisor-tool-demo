@@ -1,0 +1,92 @@
+[
+  {
+    "id": 1,
+    "category": "billing",
+    "question": "How do I get a refund?",
+    "answer": "Refunds are available within 30 days of purchase for amounts under $500. For refunds over $500, a manager must approve. Contact support with your order number."
+  },
+  {
+    "id": 2,
+    "category": "billing",
+    "question": "How do I change my plan?",
+    "answer": "You can upgrade or downgrade your plan at any time from Settings > Billing > Change Plan. Changes take effect at the start of your next billing cycle. Downgrades may result in loss of features."
+  },
+  {
+    "id": 3,
+    "category": "billing",
+    "question": "Where can I find my invoice?",
+    "answer": "Invoices are available in Settings > Billing > Invoice History. You can download PDF invoices for any billing period. Invoices are also emailed to your account email on the 1st of each month."
+  },
+  {
+    "id": 4,
+    "category": "billing",
+    "question": "What payment methods do you accept?",
+    "answer": "We accept Visa, Mastercard, American Express, and bank transfers for annual plans. Payment methods can be updated in Settings > Billing > Payment Methods. We do not accept PayPal or cryptocurrency."
+  },
+  {
+    "id": 5,
+    "category": "account",
+    "question": "How do I reset my password?",
+    "answer": "Click 'Forgot Password' on the login page and enter your email. You'll receive a reset link within 5 minutes. The link expires after 24 hours. If you don't receive the email, check your spam folder."
+  },
+  {
+    "id": 6,
+    "category": "account",
+    "question": "How do I set up two-factor authentication?",
+    "answer": "Go to Settings > Security > Two-Factor Authentication. You can use an authenticator app (recommended) or SMS. Backup codes are provided during setup -- store them securely."
+  },
+  {
+    "id": 7,
+    "category": "account",
+    "question": "How do I delete my account?",
+    "answer": "Account deletion is permanent and cannot be undone. Go to Settings > Account > Delete Account. You must confirm via email. All data is purged within 30 days per our data retention policy. Active subscriptions must be canceled first."
+  },
+  {
+    "id": 8,
+    "category": "account",
+    "question": "How do I change my email address?",
+    "answer": "Go to Settings > Account > Email. Enter your new email and confirm via a verification link sent to both the old and new addresses. This does not affect your login credentials until verified."
+  },
+  {
+    "id": 9,
+    "category": "product",
+    "question": "What are the API rate limits?",
+    "answer": "Free tier: 100 requests/hour. Pro tier: 10,000 requests/hour. Enterprise: custom limits. Rate limit headers are included in every API response. If you need higher limits, contact sales."
+  },
+  {
+    "id": 10,
+    "category": "product",
+    "question": "What integrations are available?",
+    "answer": "TechFlow integrates with Slack, Jira, GitHub, GitLab, Trello, Asana, and Zapier. API webhooks are available for custom integrations. See our Integration Guide at docs.techflow.com/integrations."
+  },
+  {
+    "id": 11,
+    "category": "product",
+    "question": "How do I submit a feature request?",
+    "answer": "Feature requests can be submitted at feedback.techflow.com. Popular requests are reviewed monthly by our product team. You can also vote on existing requests to help us prioritize."
+  },
+  {
+    "id": 12,
+    "category": "product",
+    "question": "How do I export my data?",
+    "answer": "Go to Settings > Data > Export. You can export projects, tasks, and attachments as CSV or JSON. Large exports are processed in the background and you'll receive a download link via email. Exports include all project history."
+  },
+  {
+    "id": 13,
+    "category": "shipping",
+    "question": "How do I track my order?",
+    "answer": "After purchase, a tracking number is emailed within 24 hours. Track your order at orders.techflow.com or use the tracking number on the carrier's website. Hardware orders typically ship within 3-5 business days."
+  },
+  {
+    "id": 14,
+    "category": "shipping",
+    "question": "What is your return policy?",
+    "answer": "Hardware returns are accepted within 30 days of delivery in original packaging. Contact support for a return label. Refunds are processed within 5-7 business days after we receive the item. Opened software licenses are non-refundable."
+  },
+  {
+    "id": 15,
+    "category": "shipping",
+    "question": "Do you ship internationally?",
+    "answer": "Yes, we ship to 40+ countries. International orders may be subject to customs duties and taxes, which are the buyer's responsibility. Shipping times vary: 5-7 days for North America, 7-14 days for Europe, 14-21 days for other regions."
+  }
+]

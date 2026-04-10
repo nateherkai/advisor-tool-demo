@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advisor Tool Demo — TechFlow Support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-tertiary: #1a2234;
+    --bg-card: #151d2e;
+    --border: #1e2d45;
+    --border-light: #2a3a55;
+    --text-primary: #e8ecf4;
+    --text-secondary: #8896b0;
+    --text-muted: #556380;
+
+    --haiku-color: #38bdf8;
+    --haiku-bg: rgba(56, 189, 248, 0.08);
+    --haiku-border: rgba(56, 189, 248, 0.2);
+
+    --opus-color: #f59e0b;
+    --opus-bg: rgba(245, 158, 11, 0.08);
+    --opus-border: rgba(245, 158, 11, 0.25);
+    --opus-glow: rgba(245, 158, 11, 0.15);
+
+    --sonnet-color: #34d399;
+    --sonnet-bg: rgba(52, 211, 153, 0.08);
+    --sonnet-border: rgba(52, 211, 153, 0.2);
+
+    --easy-color: #34d399;
+    --medium-color: #fbbf24;
+    --hard-color: #f87171;
+
+    --user-bubble: #1e3a5f;
+    --agent-bubble: #1a2234;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Layout ── */
+  .app {
+    display: flex;
+    height: 100vh;
+  }
+
+  .chat-panel {
+    flex: 0 0 60%;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+  }
+
+  .dashboard-panel {
+    flex: 0 0 40%;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-secondary);
+  }
+
+  /* ── Chat Header ── */
+  .chat-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-secondary);
+  }
+
+  .chat-header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chat-header h1 .logo {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--haiku-color), #818cf8);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* ── Mode Toggle ── */
+  .mode-toggle {
+    display: flex;
+    background: var(--bg-primary);
+    border-radius: 10px;
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+
+  .mode-btn {
+    padding: 8px 18px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: transparent;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .mode-btn.active {
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .mode-btn[data-mode="standard"].active {
+    background: linear-gradient(135deg, #059669, #34d399);
+  }
+
+  .mode-btn[data-mode="advisor"].active {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+  }
+
+  .mode-btn[data-mode="sonnet-advisor"].active {
+    background: linear-gradient(135deg, #7c3aed, #a78bfa);
+  }
+
+  .mode-btn[data-mode="opus"].active {
+    background: linear-gradient(135deg, #b45309, #f59e0b);
+  }
+
+  .mode-btn:hover:not(.active) {
+    color: var(--text-secondary);
+  }
+
+  /* ── Chat Messages ── */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 6px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .message {
+    max-width: 80%;
+    padding: 14px 18px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+    animation: msgIn 0.3s ease;
+  }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    align-self: flex-end;
+    background: var(--user-bubble);
+    border: 1px solid rgba(56, 189, 248, 0.15);
+    border-bottom-right-radius: 4px;
+    color: var(--text-primary);
+  }
+
+  .message.agent {
+    align-self: flex-start;
+    background: var(--agent-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    color: var(--text-primary);
+  }
+
+  .message.agent .model-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .message.agent .model-tag .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .typing-indicator {
+    align-self: flex-start;
+    padding: 14px 18px;
+    background: var(--agent-bubble);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    display: none;
+    gap: 4px;
+    animation: msgIn 0.3s ease;
+  }
+
+  .typing-indicator.visible { display: flex; }
+
+  .typing-indicator span {
+    width: 7px;
+    height: 7px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: bounce 1.4s infinite;
+  }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* ── Sample Prompts ── */
+  .sample-prompts {
+    padding: 12px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .sample-prompts label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    width: 100%;
+    margin-bottom: 2px;
+  }
+
+  .sample-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .sample-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-light);
+    transform: translateY(-1px);
+  }
+
+  .sample-btn.easy { border-left: 3px solid var(--easy-color); }
+  .sample-btn.medium { border-left: 3px solid var(--medium-color); }
+  .sample-btn.hard { border-left: 3px solid var(--hard-color); }
+
+  /* ── Chat Input ── */
+  .chat-input-area {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .chat-input-row input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input-row input:focus {
+    border-color: var(--haiku-color);
+  }
+
+  .chat-input-row input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .send-btn {
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3); }
+  .send-btn:active { transform: translateY(0); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── Dashboard ── */
+  .dashboard-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dashboard-header h2 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dashboard-header h2::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: #34d399;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .clear-btn {
+    padding: 6px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .clear-btn:hover {
+    border-color: var(--hard-color);
+    color: var(--hard-color);
+  }
+
+  /* ── Trace Log ── */
+  .trace-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  .trace-log::-webkit-scrollbar { width: 6px; }
+  .trace-log::-webkit-scrollbar-track { background: transparent; }
+  .trace-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .trace-group {
+    margin-bottom: 12px;
+    animation: traceIn 0.4s ease;
+  }
+
+  @keyframes traceIn {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .trace-group-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    padding: 4px 8px;
+    margin-bottom: 6px;
+  }
+
+  .trace-entry {
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid transparent;
+  }
+
+  .trace-entry.haiku {
+    background: var(--haiku-bg);
+    border-color: var(--haiku-border);
+  }
+
+  .trace-entry.opus {
+    background: var(--opus-bg);
+    border-color: var(--opus-border);
+    box-shadow: 0 0 20px var(--opus-glow), inset 0 0 20px rgba(245, 158, 11, 0.03);
+  }
+
+  .trace-entry.sonnet {
+    background: var(--sonnet-bg);
+    border-color: var(--sonnet-border);
+  }
+
+  .trace-entry-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .trace-model {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  .trace-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .trace-dot.haiku { background: var(--haiku-color); box-shadow: 0 0 6px rgba(56, 189, 248, 0.4); }
+  .trace-dot.opus { background: var(--opus-color); box-shadow: 0 0 8px rgba(245, 158, 11, 0.5); animation: opusPulse 1.5s ease infinite; }
+  .trace-dot.sonnet { background: var(--sonnet-color); box-shadow: 0 0 6px rgba(52, 211, 153, 0.4); }
+
+  @keyframes opusPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.5); }
+    50% { box-shadow: 0 0 16px rgba(245, 158, 11, 0.8); }
+  }
+
+  .trace-cost {
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .trace-details {
+    display: flex;
+    gap: 16px;
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+
+  .trace-details span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .trace-tools {
+    font-size: 10px;
+    color: var(--text-muted);
+    padding-top: 2px;
+  }
+
+  .trace-tools code {
+    background: rgba(255,255,255,0.05);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 10px;
+  }
+
+  .trace-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+  }
+
+  .trace-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .trace-empty .icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+    opacity: 0.3;
+  }
+
+  /* ── Totals Bar ── */
+  .totals-bar {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-primary);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .total-item {
+    text-align: center;
+  }
+
+  .total-item .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .total-item .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .total-item .value.cost {
+    color: var(--opus-color);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .app { flex-direction: column; }
+    .chat-panel { flex: 1; border-right: none; border-bottom: 1px solid var(--border); }
+    .dashboard-panel { flex: 0 0 300px; }
+    .sample-btn { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ── Left Panel: Chat ── -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <h1>
+        <span class="logo">T</span>
+        TechFlow Support
+      </h1>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="advisor" onclick="setMode('advisor')">Haiku + Opus</button>
+        <button class="mode-btn" data-mode="sonnet-advisor" onclick="setMode('sonnet-advisor')">Sonnet + Opus</button>
+        <button class="mode-btn" data-mode="standard" onclick="setMode('standard')">Sonnet Solo</button>
+        <button class="mode-btn" data-mode="opus" onclick="setMode('opus')">Opus Solo</button>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="message agent">
+        <div class="model-tag">
+          <span class="dot" style="background: var(--haiku-color)"></span>
+          System
+        </div>
+        Welcome to TechFlow Support! I can help with billing, account, product, and shipping questions. Try one of the sample prompts below or type your own message.
+      </div>
+    </div>
+
+    <div class="sample-prompts">
+      <label>Sample prompts</label>
+      <button class="sample-btn easy" onclick="sendSample(this)">How do I reset my password?</button>
+      <button class="sample-btn easy" onclick="sendSample(this)">What are your business hours?</button>
+      <button class="sample-btn easy" onclick="sendSample(this)">Where can I find my invoice?</button>
+      <button class="sample-btn medium" onclick="sendSample(this)">I was charged twice last month and I also want to upgrade my plan</button>
+      <button class="sample-btn medium" onclick="sendSample(this)">My API integration broke after your last update</button>
+      <button class="sample-btn hard" onclick="sendSample(this)">I'm considering canceling -- your competitor offers features you don't</button>
+      <button class="sample-btn hard" onclick="sendSample(this)">We're a 500-person company evaluating enterprise. Need SOC2, custom SLAs, and on-prem.</button>
+      <button class="sample-btn hard" onclick="sendSample(this)">I accidentally deleted my entire project. Client presentation is tomorrow morning.</button>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMessage()">
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Right Panel: Dashboard ── -->
+  <div class="dashboard-panel">
+    <div class="dashboard-header">
+      <h2>Model Activity</h2>
+      <button class="clear-btn" onclick="clearDashboard()">Clear</button>
+    </div>
+
+    <div class="trace-log" id="traceLog">
+      <div class="trace-empty" id="traceEmpty">
+        <div class="icon">&#9673;</div>
+        Send a message to see model activity
+      </div>
+    </div>
+
+    <div class="totals-bar">
+      <div class="total-item">
+        <div class="label">Total Cost</div>
+        <div class="value cost" id="totalCost">$0.00</div>
+      </div>
+      <div class="total-item">
+        <div class="label">Input Tokens</div>
+        <div class="value" id="totalInput">0</div>
+      </div>
+      <div class="total-item">
+        <div class="label">Output Tokens</div>
+        <div class="value" id="totalOutput">0</div>
+      </div>
+      <div class="total-item">
+        <div class="label">Advisor Calls</div>
+        <div class="value" id="totalAdvisor">0</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  let currentMode = 'advisor';
+  let isProcessing = false;
+  let runningTotals = { cost: 0, input: 0, output: 0, advisor: 0 };
+  let messageCount = 0;
+
+  // ── Mode Toggle ──
+  function setMode(mode) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+  }
+
+  // ── Sample Prompt ──
+  function sendSample(btn) {
+    document.getElementById('chatInput').value = btn.textContent;
+    sendMessage();
+  }
+
+  // ── Send Message ──
+  async function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg || isProcessing) return;
+
+    isProcessing = true;
+    input.value = '';
+    document.getElementById('sendBtn').disabled = true;
+
+    // Add user message
+    addChatMessage(msg, 'user');
+
+    // Show typing indicator
+    const typing = document.createElement('div');
+    typing.className = 'typing-indicator visible';
+    typing.innerHTML = '<span></span><span></span><span></span>';
+    document.getElementById('chatMessages').appendChild(typing);
+    scrollChat();
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg, mode: currentMode }),
+      });
+
+      const data = await res.json();
+      typing.remove();
+
+      // Determine model tag
+      const executorMap = {
+        'advisor': { name: 'Haiku 4.5', cls: 'haiku', color: 'var(--haiku-color)' },
+        'sonnet-advisor': { name: 'Sonnet 4.6', cls: 'sonnet', color: 'var(--sonnet-color)' },
+        'standard': { name: 'Sonnet 4.6', cls: 'sonnet', color: 'var(--sonnet-color)' },
+        'opus': { name: 'Opus 4.6', cls: 'opus', color: 'var(--opus-color)' },
+      };
+      const exec = executorMap[currentMode];
+      const modelName = exec.name;
+      const modelClass = exec.cls;
+      const dotColor = exec.color;
+
+      // Add agent response
+      addChatMessage(data.response, 'agent', modelName, modelClass, dotColor);
+
+      // Add trace entries to dashboard
+      addTraceGroup(data, messageCount);
+      messageCount++;
+
+      // Update totals
+      runningTotals.cost += data.total_cost_usd;
+      runningTotals.advisor += data.advisor_calls;
+      data.trace.forEach(t => {
+        runningTotals.input += t.input_tokens;
+        runningTotals.output += t.output_tokens;
+      });
+      updateTotals();
+
+    } catch (err) {
+      typing.remove();
+      addChatMessage('Sorry, something went wrong. Check the console for details.', 'agent');
+      console.error(err);
+    }
+
+    isProcessing = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+
+  // ── Chat Helpers ──
+  function addChatMessage(text, role, modelName, modelClass, dotColor) {
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+
+    if (role === 'agent' && modelName) {
+      div.innerHTML = `
+        <div class="model-tag">
+          <span class="dot" style="background: ${dotColor}"></span>
+          ${modelName}
+        </div>
+        ${escapeHtml(text)}
+      `;
+    } else {
+      div.textContent = text;
+    }
+
+    document.getElementById('chatMessages').appendChild(div);
+    scrollChat();
+  }
+
+  function scrollChat() {
+    const el = document.getElementById('chatMessages');
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // ── Dashboard Helpers ──
+  function addTraceGroup(data, msgIndex) {
+    const log = document.getElementById('traceLog');
+    const empty = document.getElementById('traceEmpty');
+    if (empty) empty.remove();
+
+    // Divider between message groups
+    if (msgIndex > 0) {
+      const divider = document.createElement('div');
+      divider.className = 'trace-divider';
+      log.appendChild(divider);
+    }
+
+    const group = document.createElement('div');
+    group.className = 'trace-group';
+
+    const label = document.createElement('div');
+    label.className = 'trace-group-label';
+    const modeLabels = { 'advisor': 'Haiku + Opus', 'sonnet-advisor': 'Sonnet + Opus', 'standard': 'Sonnet Solo', 'opus': 'Opus Solo' };
+    label.textContent = `Message #${msgIndex + 1} · ${modeLabels[currentMode] || currentMode}`;
+    group.appendChild(label);
+
+    data.trace.forEach((t, i) => {
+      const entry = document.createElement('div');
+      const modelClass = getModelClass(t.model);
+      entry.className = `trace-entry ${modelClass}`;
+
+      const modelLabel = getModelLabel(t.model);
+      const typeLabel = t.type === 'advisor_message' ? 'ADVISOR' : 'EXECUTOR';
+
+      let toolsHtml = '';
+      // Show tools on last executor step
+      if (i === data.trace.length - 1 && data.tool_calls.length > 0) {
+        toolsHtml = `<div class="trace-tools">Tools: ${data.tool_calls.map(t => `<code>${t}</code>`).join(' ')}</div>`;
+      }
+
+      entry.innerHTML = `
+        <div class="trace-entry-header">
+          <div class="trace-model">
+            <span class="trace-dot ${modelClass}"></span>
+            ${modelLabel}
+            <span style="color: var(--text-muted); font-weight: 400; font-size: 10px">${typeLabel}</span>
+          </div>
+          <div class="trace-cost">$${t.cost_usd.toFixed(4)}</div>
+        </div>
+        <div class="trace-details">
+          <span>&#8594; ${t.input_tokens.toLocaleString()} in</span>
+          <span>&#8592; ${t.output_tokens.toLocaleString()} out</span>
+        </div>
+        ${toolsHtml}
+      `;
+
+      // Stagger animation
+      entry.style.animationDelay = `${i * 0.1}s`;
+      group.appendChild(entry);
+    });
+
+    log.appendChild(group);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function getModelClass(model) {
+    if (model.includes('haiku')) return 'haiku';
+    if (model.includes('opus')) return 'opus';
+    if (model.includes('sonnet')) return 'sonnet';
+    return 'haiku';
+  }
+
+  function getModelLabel(model) {
+    if (model.includes('haiku')) return 'Haiku 4.5';
+    if (model.includes('opus')) return 'Opus 4.6';
+    if (model.includes('sonnet')) return 'Sonnet 4.6';
+    return model;
+  }
+
+  function updateTotals() {
+    document.getElementById('totalCost').textContent = `$${runningTotals.cost.toFixed(4)}`;
+    document.getElementById('totalInput').textContent = runningTotals.input.toLocaleString();
+    document.getElementById('totalOutput').textContent = runningTotals.output.toLocaleString();
+    document.getElementById('totalAdvisor').textContent = runningTotals.advisor;
+  }
+
+  function clearDashboard() {
+    const log = document.getElementById('traceLog');
+    log.innerHTML = `
+      <div class="trace-empty" id="traceEmpty">
+        <div class="icon">&#9673;</div>
+        Send a message to see model activity
+      </div>
+    `;
+    runningTotals = { cost: 0, input: 0, output: 0, advisor: 0 };
+    messageCount = 0;
+    updateTotals();
+
+    // Also clear chat
+    const chat = document.getElementById('chatMessages');
+    chat.innerHTML = `
+      <div class="message agent">
+        <div class="model-tag">
+          <span class="dot" style="background: var(--haiku-color)"></span>
+          System
+        </div>
+        Welcome to TechFlow Support! I can help with billing, account, product, and shipping questions. Try one of the sample prompts below or type your own message.
+      </div>
+    `;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Environment and secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+
+# OS files
+.DS_Store
+Thumbs.db
